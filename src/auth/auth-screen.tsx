@@ -69,17 +69,27 @@ export function AuthScreen({
           </Link>
         </div>
         <div className={`mx-auto flex w-full max-w-[440px] flex-1 flex-col ${signingUp ? "justify-start" : "justify-center"}`}>
-          <div className="relative grid grid-cols-2 rounded-full bg-[#eef6f6] p-1 text-sm font-semibold">
-            <span
-              aria-hidden
-              className={`pointer-events-none absolute top-1 bottom-1 left-1 w-[calc(50%-4px)] rounded-full bg-white shadow-sm transition-transform duration-300 ${
-                signingUp ? "translate-x-full" : ""
-              }`}
-            />
-            <button type="button" onClick={() => setMode("sign-in")} className={`${signingUp ? tabIdle : tabActive} text-center`}>
+          <div
+            role="tablist"
+            aria-label="Authentication mode"
+            className="grid grid-cols-2 gap-1 rounded-full bg-[#eef6f6] p-1 text-sm font-semibold"
+          >
+            <button
+              type="button"
+              role="tab"
+              aria-selected={!signingUp}
+              onClick={() => setMode("sign-in")}
+              className={!signingUp ? tabActive : tabIdle}
+            >
               Login
             </button>
-            <button type="button" onClick={() => setMode("sign-up")} className={`${signingUp ? tabActive : tabIdle} text-center`}>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={signingUp}
+              onClick={() => setMode("sign-up")}
+              className={signingUp ? tabActive : tabIdle}
+            >
               Sign up
             </button>
           </div>
@@ -99,15 +109,23 @@ export function AuthScreen({
                 type="button"
                 onClick={async () => {
                   setGoogleError("");
-                  const result = await authClient.signIn.social({
-                    provider: "google",
-                    callbackURL: afterAuthPath,
-                  });
-                  if (result?.error || !result?.data?.url) {
-                    setGoogleError("Google sign-in did not start. Use http://localhost:3000 and confirm the Google redirect URI.");
-                    return;
+                  try {
+                    const result = await authClient.signIn.social({
+                      provider: "google",
+                      callbackURL: afterAuthPath,
+                    });
+                    const url = result?.data?.url;
+                    if (result?.error || !url) {
+                      setGoogleError(
+                        result?.error?.message ||
+                          "Google sign-in did not start. Confirm BETTER_AUTH_URL and the Google redirect URI for this domain.",
+                      );
+                      return;
+                    }
+                    window.location.assign(url);
+                  } catch {
+                    setGoogleError("Google sign-in failed. Check production BETTER_AUTH_URL and Google OAuth settings.");
                   }
-                  window.location.assign(result.data.url);
                 }}
                 className="flex h-10 w-full items-center justify-center gap-3 rounded-full border border-[#d7e4ec] bg-white text-sm font-semibold text-[#16324a] transition hover:-translate-y-0.5 hover:border-[#14c4b0]"
               >
@@ -157,5 +175,5 @@ function GoogleMark() {
   );
 }
 
-const tabActive = "relative z-10 rounded-full py-2.5 text-[#0e9b8d]";
-const tabIdle = "relative z-10 rounded-full py-2.5 text-[#5c6f80]";
+const tabActive = "rounded-full bg-white py-2.5 text-center text-[#0e9b8d] shadow-sm";
+const tabIdle = "rounded-full py-2.5 text-center text-[#5c6f80] hover:text-[#0e9b8d]";

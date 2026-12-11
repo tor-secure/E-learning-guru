@@ -30,11 +30,14 @@ const nextConfig: NextConfig = {
           { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
           {
             key: "Content-Security-Policy",
+            // Next.js App Router emits inline flight scripts. With cacheComponents /
+            // prerender, nonce-based CSP is incompatible, so allow 'unsafe-inline'
+            // for scripts while still locking origins for everything else.
             value: [
               "default-src 'self'",
               isDev
                 ? "script-src 'self' 'unsafe-inline' 'unsafe-eval'"
-                : "script-src 'self'",
+                : "script-src 'self' 'unsafe-inline'",
               "style-src 'self' 'unsafe-inline'",
               "img-src 'self' data: https:",
               isDev
@@ -44,6 +47,8 @@ const nextConfig: NextConfig = {
               "media-src 'self' https: blob:",
               "form-action 'self'",
               "base-uri 'self'",
+              "object-src 'none'",
+              "frame-ancestors 'none'",
             ].join("; "),
           },
         ],

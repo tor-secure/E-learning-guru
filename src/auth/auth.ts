@@ -4,13 +4,14 @@ import { nextCookies } from "better-auth/next-js";
 import { emailOTP } from "better-auth/plugins";
 
 import { sendAuthEmail } from "@/src/auth/mail";
+import { authBaseURL, authTrustedOrigins } from "@/src/auth/origins";
 import { authDb, authSchema } from "@/src/db/auth-db";
 
 const isProd = process.env.NODE_ENV === "production";
 
 export const auth = betterAuth({
   secret: process.env.BETTER_AUTH_SECRET,
-  baseURL: process.env.BETTER_AUTH_URL,
+  baseURL: authBaseURL(),
   database: drizzleAdapter(authDb, {
     provider: "pg",
     schema: {
@@ -32,6 +33,7 @@ export const auth = betterAuth({
       clientId: process.env.GOOGLE_CLIENT_ID ?? "",
       clientSecret: process.env.GOOGLE_CLIENT_SECRET ?? "",
       prompt: "select_account",
+      enabled: Boolean(process.env.GOOGLE_CLIENT_ID?.trim() && process.env.GOOGLE_CLIENT_SECRET?.trim()),
     },
   },
   session: {
@@ -48,7 +50,7 @@ export const auth = betterAuth({
       path: "/",
     },
   },
-  trustedOrigins: ["http://localhost:3000"],
+  trustedOrigins: authTrustedOrigins(),
   rateLimit: {
     enabled: true,
     window: 60,
