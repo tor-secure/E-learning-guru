@@ -1,0 +1,652 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>E-Learning Guru — Super Admin User Manual</title>
+  <style>
+    @page {
+      size: A4;
+      margin: 18mm 16mm 20mm 16mm;
+    }
+
+    :root {
+      --navy: #16324f;
+      --ink: #10253f;
+      --teal: #14c4b0;
+      --teal-deep: #0e9b8d;
+      --teal-soft: #12c4a8;
+      --mint: #f7fffe;
+      --mint-card: #f0fffc;
+      --line: #d7e4ea;
+      --muted: #5c6f80;
+      --danger: #b42318;
+      --white: #ffffff;
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      color: var(--ink);
+      background: var(--white);
+      font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+      font-size: 11pt;
+      line-height: 1.55;
+    }
+
+    h1, h2, h3, h4 {
+      color: var(--navy);
+      line-height: 1.25;
+      page-break-after: avoid;
+    }
+
+    h1 { font-size: 26pt; margin: 0 0 8px; }
+    h2 {
+      font-size: 16pt;
+      margin: 28px 0 10px;
+      padding-bottom: 6px;
+      border-bottom: 3px solid var(--teal);
+    }
+    h3 { font-size: 12.5pt; margin: 18px 0 8px; color: var(--teal-deep); }
+    h4 { font-size: 11pt; margin: 14px 0 6px; }
+
+    p { margin: 0 0 10px; }
+    ul, ol { margin: 0 0 12px; padding-left: 1.25rem; }
+    li { margin: 0 0 5px; }
+    strong { color: var(--navy); }
+
+    a { color: var(--teal-deep); text-decoration: none; }
+
+    .cover {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      page-break-after: always;
+      background:
+        radial-gradient(ellipse at 100% 0%, rgba(20, 196, 176, 0.18), transparent 55%),
+        radial-gradient(ellipse at 0% 100%, rgba(22, 50, 79, 0.12), transparent 50%),
+        linear-gradient(165deg, #071525 0%, #16324f 48%, #0e9b8d 140%);
+      color: var(--white);
+      padding: 28px 8px 24px;
+      margin: -18mm -16mm 0;
+      width: calc(100% + 32mm);
+      box-sizing: border-box;
+    }
+
+    .cover-top { display: flex; align-items: center; justify-content: space-between; }
+    .cover-badge {
+      border: 1px solid rgba(255,255,255,0.35);
+      border-radius: 999px;
+      padding: 6px 14px;
+      font-size: 9pt;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      font-weight: 700;
+      color: #dffaf5;
+    }
+
+    .cover-logo {
+      width: 280px;
+      max-width: 70%;
+      height: auto;
+      filter: drop-shadow(0 8px 18px rgba(0,0,0,0.25));
+    }
+
+    .cover-hero { margin-top: 70px; }
+    .cover-kicker {
+      color: var(--teal);
+      font-weight: 800;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      font-size: 10pt;
+      margin-bottom: 14px;
+    }
+    .cover h1 {
+      color: var(--white);
+      font-size: 34pt;
+      max-width: 14ch;
+      margin-bottom: 14px;
+    }
+    .cover-lead {
+      max-width: 42ch;
+      font-size: 12.5pt;
+      color: rgba(255,255,255,0.88);
+      margin-bottom: 28px;
+    }
+    .cover-meta {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      max-width: 420px;
+    }
+    .meta-card {
+      background: rgba(255,255,255,0.08);
+      border: 1px solid rgba(255,255,255,0.18);
+      border-radius: 14px;
+      padding: 12px 14px;
+    }
+    .meta-card span {
+      display: block;
+      font-size: 8.5pt;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #9fdcd3;
+      margin-bottom: 4px;
+    }
+    .meta-card strong { color: var(--white); font-size: 11pt; }
+
+    .cover-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: end;
+      border-top: 1px solid rgba(255,255,255,0.18);
+      padding-top: 16px;
+      font-size: 9.5pt;
+      color: rgba(255,255,255,0.75);
+    }
+
+    .page-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      border-bottom: 2px solid var(--line);
+      padding-bottom: 10px;
+      margin-bottom: 18px;
+    }
+    .page-header img { height: 42px; width: auto; }
+    .page-header .doc-label {
+      text-align: right;
+      font-size: 9pt;
+      color: var(--muted);
+      font-weight: 600;
+    }
+    .page-header .doc-label strong {
+      display: block;
+      color: var(--navy);
+      font-size: 10pt;
+    }
+
+    .toc {
+      background: var(--mint);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 18px 20px;
+      margin-bottom: 22px;
+    }
+    .toc ol { margin: 0; }
+    .toc a { color: var(--navy); font-weight: 600; }
+    .toc li { margin-bottom: 7px; }
+
+    .callout {
+      border-left: 4px solid var(--teal);
+      background: var(--mint-card);
+      padding: 12px 14px;
+      border-radius: 0 12px 12px 0;
+      margin: 14px 0;
+    }
+    .callout.warn {
+      border-left-color: var(--danger);
+      background: #fff8f8;
+    }
+    .callout .label {
+      font-size: 8.5pt;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--teal-deep);
+      margin-bottom: 4px;
+    }
+    .callout.warn .label { color: var(--danger); }
+
+    .steps {
+      counter-reset: step;
+      list-style: none;
+      padding: 0;
+      margin: 0 0 14px;
+    }
+    .steps li {
+      position: relative;
+      padding: 10px 12px 10px 48px;
+      margin: 0 0 8px;
+      background: var(--white);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+    }
+    .steps li::before {
+      counter-increment: step;
+      content: counter(step);
+      position: absolute;
+      left: 12px;
+      top: 10px;
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: var(--teal);
+      color: white;
+      font-weight: 800;
+      font-size: 11pt;
+      display: grid;
+      place-items: center;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 10px 0 16px;
+      font-size: 10pt;
+    }
+    th, td {
+      border: 1px solid var(--line);
+      padding: 8px 10px;
+      text-align: left;
+      vertical-align: top;
+    }
+    th {
+      background: var(--navy);
+      color: white;
+      font-weight: 700;
+    }
+    tr:nth-child(even) td { background: var(--mint); }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin: 12px 0;
+    }
+    .card {
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 12px 14px;
+      background: var(--white);
+    }
+    .card h4 { margin-top: 0; }
+    .pill {
+      display: inline-block;
+      background: var(--navy);
+      color: white;
+      border-radius: 999px;
+      padding: 2px 10px;
+      font-size: 9pt;
+      font-weight: 700;
+      margin-right: 4px;
+    }
+    .pill.teal { background: var(--teal-soft); }
+
+    .checklist li { list-style: none; padding-left: 0; }
+    .checklist li::before { content: "☐ "; color: var(--teal-deep); font-weight: 700; }
+
+    .footer-note {
+      margin-top: 28px;
+      padding-top: 12px;
+      border-top: 1px solid var(--line);
+      font-size: 9pt;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .section { page-break-inside: avoid; }
+    .keep { page-break-inside: avoid; }
+
+    code, .path {
+      font-family: Consolas, "Courier New", monospace;
+      font-size: 9.5pt;
+      background: #eef6f8;
+      padding: 1px 5px;
+      border-radius: 4px;
+      color: var(--navy);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- COVER -->
+  <section class="cover">
+    <div class="cover-top">
+      <img class="cover-logo" src="logo-white.png" alt="E-Learning Guru" />
+      <div class="cover-badge">User Manual</div>
+    </div>
+    <div class="cover-hero">
+      <p class="cover-kicker">Super Admin · Content Studio</p>
+      <h1>How to manage courses, modules &amp; quizzes</h1>
+      <p class="cover-lead">
+        A practical guide for creating, editing, publishing, and deleting learning content
+        in the E-Learning Guru Super Admin panel.
+      </p>
+      <div class="cover-meta">
+        <div class="meta-card">
+          <span>Product</span>
+          <strong>E-Learning Guru</strong>
+        </div>
+        <div class="meta-card">
+          <span>Audience</span>
+          <strong>Super Admin users</strong>
+        </div>
+        <div class="meta-card">
+          <span>Version</span>
+          <strong>1.0 · March 2026</strong>
+        </div>
+        <div class="meta-card">
+          <span>Powered by</span>
+          <strong>Consent Guru</strong>
+        </div>
+      </div>
+    </div>
+    <div class="cover-footer">
+      <div>Confidential — for authorised administrators only</div>
+      <div>www · /admin</div>
+    </div>
+  </section>
+
+  <!-- BODY HEADER + TOC -->
+  <div class="page-header">
+    <img src="logo.png" alt="E-Learning Guru" />
+    <div class="doc-label">
+      <strong>Super Admin User Manual</strong>
+      Courses · Modules · Quizzes · Publishing
+    </div>
+  </div>
+
+  <div class="toc keep">
+    <h2 style="margin-top:0; border:0; padding:0;">Contents</h2>
+    <ol>
+      <li><a href="#access">Signing in &amp; Super Admin access</a></li>
+      <li><a href="#home">Admin home overview</a></li>
+      <li><a href="#create-course">Creating a new course</a></li>
+      <li><a href="#studio">Course Content Studio</a></li>
+      <li><a href="#edit-course">Editing course details</a></li>
+      <li><a href="#modules">Adding &amp; editing modules</a></li>
+      <li><a href="#quiz">Building module quizzes</a></li>
+      <li><a href="#learner-rules">How learners experience quizzes &amp; exams</a></li>
+      <li><a href="#delete">Archiving &amp; deleting content</a></li>
+      <li><a href="#checklist">Go-live checklist</a></li>
+      <li><a href="#troubleshoot">Troubleshooting</a></li>
+    </ol>
+  </div>
+
+  <section id="access" class="section">
+    <h2>1. Signing in &amp; Super Admin access</h2>
+    <p>
+      The Super Admin panel lives at <span class="path">/admin</span>.
+      Only accounts with a Super Admin grant can open it. A normal signed-in learner email
+      <strong>cannot</strong> access admin routes.
+    </p>
+    <ol class="steps">
+      <li>Open your site and go to <span class="path">/sign-in</span> (or visit <span class="path">/admin</span> and you will be redirected).</li>
+      <li>Sign in with the Super Admin email and password (seeded account, for example <span class="path">admin@guru.com</span>).</li>
+      <li>After a successful sign-in, open <span class="path">/admin</span>.</li>
+      <li>If you are signed in without admin rights, you will see an <strong>Admin access required</strong> page. Sign out and use the Super Admin account.</li>
+    </ol>
+    <div class="callout">
+      <div class="label">Tip</div>
+      The first Super Admin account can be created with <span class="path">npm run seed:admin</span>
+      using <span class="path">SUPER_ADMIN_EMAIL</span> / <span class="path">SUPER_ADMIN_PASSWORD</span> in <span class="path">.env.local</span>.
+    </div>
+  </section>
+
+  <section id="home" class="section">
+    <h2>2. Admin home overview</h2>
+    <p>After login, the Super Admin home shows:</p>
+    <ul>
+      <li><strong>Stats</strong> — total courses, lessons (modules), questions, published, and draft/archived counts.</li>
+      <li><strong>Search &amp; status filter</strong> — find courses by title; filter by Published, Draft, or Archived.</li>
+      <li><strong>Course list</strong> — open a course studio, archive, or delete.</li>
+      <li><strong>New course form</strong> — create a course shell before adding modules.</li>
+    </ul>
+    <div class="grid-2">
+      <div class="card">
+        <h4>Open a course</h4>
+        <p>Click the course title to enter the <strong>Course Content Studio</strong>.</p>
+      </div>
+      <div class="card">
+        <h4>Quick actions</h4>
+        <p>Use <span class="pill">Archive</span> or <span class="pill" style="background:#b42318">Delete</span> on each row.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="create-course" class="section">
+    <h2>3. Creating a new course</h2>
+    <p>On the admin home, scroll to <strong>New course</strong> and fill the form.</p>
+    <table>
+      <thead>
+        <tr><th>Field</th><th>What to enter</th><th>Notes</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Title</td><td>Learner-facing course name</td><td>Required</td></tr>
+        <tr><td>Slug</td><td>URL-friendly id (e.g. <span class="path">dpdp-for-dpo</span>)</td><td>Lowercase, hyphens only</td></tr>
+        <tr><td>Description</td><td>Short course summary</td><td>Shown on course pages</td></tr>
+        <tr><td>Instructor</td><td>Instructor or brand name</td><td>Required</td></tr>
+        <tr><td>Difficulty</td><td>e.g. Beginner / Intermediate</td><td>Required</td></tr>
+        <tr><td>Category</td><td>Topic label</td><td>Optional</td></tr>
+        <tr><td>Thumbnail URL</td><td>HTTPS image link</td><td>Optional</td></tr>
+        <tr><td>Outcomes</td><td>One learning outcome per line</td><td>Optional</td></tr>
+        <tr><td>Prerequisites</td><td>What learners need first</td><td>Optional</td></tr>
+        <tr><td>Estimated minutes</td><td>Total course time estimate</td><td>Number</td></tr>
+        <tr><td>Display order</td><td>Sort position in catalogues</td><td>Lower = earlier</td></tr>
+        <tr><td>Status</td><td>Draft / Published / Archived</td><td>Start as <strong>Draft</strong></td></tr>
+      </tbody>
+    </table>
+    <ol class="steps">
+      <li>Complete the required fields.</li>
+      <li>Keep status as <strong>Draft</strong> until modules and quizzes are ready.</li>
+      <li>Click <strong>Create course</strong>.</li>
+      <li>You are taken into the Course Content Studio for that course.</li>
+    </ol>
+  </section>
+
+  <section id="studio" class="section">
+    <h2>4. Course Content Studio</h2>
+    <p>
+      The studio is where you build the full course. Layout:
+    </p>
+    <ul>
+      <li><strong>Left sidebar</strong> — module list, drag-and-drop reorder, <strong>Add</strong> button.</li>
+      <li><strong>Top tabs</strong> — <span class="pill">Course</span> <span class="pill teal">Module</span> <span class="pill teal">Quiz</span>.</li>
+      <li><strong>Preview</strong> — opens the public course page.</li>
+      <li><strong>Toast messages</strong> — confirm saves or show validation errors.</li>
+    </ul>
+    <div class="callout">
+      <div class="label">Workflow</div>
+      Recommended order: Course details → Modules (content) → Quiz bank per module → Publish course &amp; modules → Preview.
+    </div>
+  </section>
+
+  <section id="edit-course" class="section">
+    <h2>5. Editing course details</h2>
+    <ol class="steps">
+      <li>Open the course studio and select the <strong>Course</strong> tab.</li>
+      <li>Update title, slug, description, disclaimer, instructor, difficulty, category, thumbnail, display order, estimated minutes, outcomes, prerequisites, and status.</li>
+      <li>Description and disclaimer support rich text (bold, italic, underline, alignment, lists).</li>
+      <li>Click <strong>Save course</strong>. Wait for the success toast.</li>
+    </ol>
+    <div class="callout warn">
+      <div class="label">Warning</div>
+      Changing the <strong>slug</strong> changes the public URL. Update any bookmarks or links after a slug change.
+    </div>
+    <h3>Course actions</h3>
+    <ul>
+      <li><strong>Archive course</strong> — hides the course from learners without deleting data.</li>
+      <li><strong>Delete course</strong> — permanently removes the course, all modules, quizzes, and enrollments. You will be asked to confirm.</li>
+    </ul>
+  </section>
+
+  <section id="modules" class="section">
+    <h2>6. Adding &amp; editing modules</h2>
+    <h3>Add a module</h3>
+    <ol class="steps">
+      <li>In the sidebar, click <strong>Add</strong>.</li>
+      <li>The Module tab opens with an empty form.</li>
+      <li>Fill the fields (see table below).</li>
+      <li>Click <strong>Create module</strong>.</li>
+      <li>The new module appears in the sidebar. Select it any time to edit.</li>
+    </ol>
+
+    <h3>Module fields</h3>
+    <table>
+      <thead>
+        <tr><th>Field</th><th>Purpose</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Title / Slug</td><td>Module name and unique slug within the course</td></tr>
+        <tr><td>Summary / overview</td><td>Rich-text intro shown to learners</td></tr>
+        <tr><td>Learning objectives</td><td>One objective per line</td></tr>
+        <tr><td>Lesson content</td><td>Main lesson body (rich text)</td></tr>
+        <tr><td>Key concepts</td><td>One concept per line</td></tr>
+        <tr><td>Practical example</td><td>Worked example (rich text)</td></tr>
+        <tr><td>Case study</td><td>Scenario content (rich text)</td></tr>
+        <tr><td>Key takeaways</td><td>One takeaway per line</td></tr>
+        <tr><td>Section headings</td><td>Optional custom labels for Overview, Objectives, Lesson, Concepts, Example, Case study, Takeaways</td></tr>
+        <tr><td>Estimated minutes</td><td>Time estimate for this module</td></tr>
+        <tr><td>Status</td><td>Draft or Published</td></tr>
+        <tr><td>Video provider + id/URL</td><td>None, YouTube, Vimeo, or HTTPS file — paste id or link (not iframe embed HTML)</td></tr>
+        <tr><td>Video transcript</td><td>Optional transcript text</td></tr>
+      </tbody>
+    </table>
+
+    <h3>Edit an existing module</h3>
+    <ol class="steps">
+      <li>Click the module in the left sidebar (or open the Module tab after selecting it).</li>
+      <li>Update any fields.</li>
+      <li>Click <strong>Save module</strong>.</li>
+    </ol>
+
+    <h3>Reorder modules</h3>
+    <p>Drag modules in the sidebar. The new order is saved automatically and updates module numbers.</p>
+
+    <h3>Unpublish or delete a module</h3>
+    <ul>
+      <li><strong>Unpublish module</strong> — sets status to Draft so learners no longer see it as live content.</li>
+      <li><strong>Delete module</strong> — permanently removes the module, its questions, and related quiz progress. Confirm in the dialog. Remaining modules are renumbered.</li>
+    </ul>
+  </section>
+
+  <section id="quiz" class="section">
+    <h2>7. Building module quizzes</h2>
+    <p>Each module has its own question bank (maximum <strong>15</strong> questions, <strong>1 point</strong> each).</p>
+    <ol class="steps">
+      <li>Select a module in the sidebar.</li>
+      <li>Open the <strong>Quiz</strong> tab.</li>
+      <li>Fill the question form: type, prompt, explanation, difficulty, and choices.</li>
+      <li>Mark the correct choice(s) with the checkbox. Single / true-false need exactly one correct answer; multi needs at least one.</li>
+      <li>Click <strong>Save question</strong> (or update when editing).</li>
+      <li>Use <strong>Edit</strong> / <strong>Delete</strong> on each listed question. Drag questions to reorder.</li>
+    </ol>
+    <div class="callout">
+      <div class="label">Best practice</div>
+      Aim for a full bank of 15 strong questions per module so random draws stay varied for learners and the final exam.
+    </div>
+  </section>
+
+  <section id="learner-rules" class="section">
+    <h2>8. How learners experience quizzes &amp; exams</h2>
+    <table>
+      <thead>
+        <tr><th>Activity</th><th>Draw</th><th>Pass mark</th><th>Notes</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>End-of-module quiz</td>
+          <td>5 random from the module bank (up to 15)</td>
+          <td>50%</td>
+          <td>Fullscreen timed quiz; unlocks progress when passed</td>
+        </tr>
+        <tr>
+          <td>Final course exam</td>
+          <td>2 random questions from each module</td>
+          <td>50%</td>
+          <td>Taken after modules are complete</td>
+        </tr>
+      </tbody>
+    </table>
+    <p>
+      Publishing a course without enough questions still allows content viewing, but quizzes/exams will be weak or unavailable.
+      Always publish modules only after the quiz bank is ready.
+    </p>
+  </section>
+
+  <section id="delete" class="section">
+    <h2>9. Archiving &amp; deleting content</h2>
+    <div class="grid-2">
+      <div class="card">
+        <h4>Archive</h4>
+        <p>Use when you want to hide a course or module from learners but keep the data for later.</p>
+      </div>
+      <div class="card">
+        <h4>Delete</h4>
+        <p>Permanent. Course delete removes modules, questions, and enrollments. Module delete removes that module’s quiz data.</p>
+      </div>
+    </div>
+    <div class="callout warn">
+      <div class="label">Irreversible</div>
+      Deletes cannot be undone. Prefer Archive unless you are sure the content should be removed forever.
+    </div>
+  </section>
+
+  <section id="checklist" class="section">
+    <h2>10. Go-live checklist</h2>
+    <ul class="checklist">
+      <li>Course title, description, and thumbnail look correct</li>
+      <li>Course status set to Published when ready</li>
+      <li>Every module has complete lesson content</li>
+      <li>Every module status is Published</li>
+      <li>Videos (if any) play via Preview</li>
+      <li>Each module has up to 15 quiz questions with correct answers marked</li>
+      <li>Module order is correct (drag to fix)</li>
+      <li>Preview the course as a learner path before announcing</li>
+    </ul>
+  </section>
+
+  <section id="troubleshoot" class="section">
+    <h2>11. Troubleshooting</h2>
+    <table>
+      <thead>
+        <tr><th>Problem</th><th>What to try</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Cannot open <span class="path">/admin</span></td>
+          <td>Sign in with the Super Admin account. Other emails are blocked.</td>
+        </tr>
+        <tr>
+          <td>Save fails / form error toast</td>
+          <td>Check required fields, slug format, and video URL (HTTPS or valid YouTube/Vimeo id — no iframe HTML).</td>
+        </tr>
+        <tr>
+          <td>Cannot add more questions</td>
+          <td>Module bank is capped at 15. Edit or delete existing questions.</td>
+        </tr>
+        <tr>
+          <td>Question save rejected</td>
+          <td>Mark the correct choice(s) for the selected question type.</td>
+        </tr>
+        <tr>
+          <td>Learners do not see a module</td>
+          <td>Ensure both the course and the module are Published (not Draft/Archived).</td>
+        </tr>
+        <tr>
+          <td>Need to restore Super Admin login</td>
+          <td>Run <span class="path">npm run seed:admin</span> with the env credentials, then sign in again.</td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+
+  <div class="footer-note">
+    <div>
+      <strong>E-Learning Guru</strong> · Powered by Consent Guru<br />
+      Super Admin User Manual v1.0
+    </div>
+    <div style="text-align:right">
+      Brand colours: Navy <span class="path">#16324F</span> · Teal <span class="path">#14C4B0</span><br />
+      For authorised administrators only
+    </div>
+  </div>
+
+</body>
+</html>

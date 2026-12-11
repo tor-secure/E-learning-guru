@@ -8,19 +8,293 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-jakarta), "Plus Jakarta Sans", sans-serif;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
   }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes fadeOut {
+  from {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-12px);
+  }
+}
+
+@keyframes chartDraw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes chartAreaIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes chartPointIn {
+  from {
+    opacity: 0;
+    transform: scale(0.35);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes barFillIn {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes barGrowIn {
+  from {
+    transform: scaleY(0);
+    opacity: 0.35;
+  }
+  to {
+    transform: scaleY(1);
+    opacity: 1;
+  }
+}
+
+@keyframes toggleRight {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes toggleLeft {
+  from {
+    transform: translateX(100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+.fade-in {
+  animation: fadeIn 0.7s ease both;
+}
+
+.fade-out {
+  animation: fadeOut 0.28s ease forwards;
+}
+
+.load-in {
+  animation: fadeIn 0.55s ease both;
+}
+
+.filter-fade-in {
+  animation: fadeIn 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.filter-item-in {
+  animation: fadeIn 0.4s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.studio-rich-text ul,
+.studio-prose ul {
+  list-style: disc;
+  padding-left: 1.25rem;
+  margin: 0.5rem 0;
+}
+
+.studio-rich-text ol,
+.studio-prose ol {
+  list-style: decimal;
+  padding-left: 1.25rem;
+  margin: 0.5rem 0;
+}
+
+.studio-rich-text p,
+.studio-prose p {
+  margin: 0.4rem 0;
+}
+
+.studio-rich-text strong,
+.studio-prose strong,
+.studio-rich-text b,
+.studio-prose b {
+  font-weight: 700;
+}
+
+.studio-rich-text em,
+.studio-prose em,
+.studio-rich-text i,
+.studio-prose i {
+  font-style: italic;
+}
+
+.studio-rich-text u,
+.studio-prose u {
+  text-decoration: underline;
+}
+
+.auth-swap-in {
+  animation: fadeIn 0.45s ease both;
+}
+
+.field-in {
+  animation: fadeIn 0.45s ease both;
+}
+
+.chart-line-draw {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: chartDraw 1.05s ease forwards;
+}
+
+.chart-area-in {
+  opacity: 0;
+  animation: chartAreaIn 0.55s ease 0.55s forwards;
+}
+
+.chart-point-in {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: chartPointIn 0.35s ease both;
+}
+
+.progress-fill-in {
+  transform-origin: left center;
+  animation: barFillIn 0.8s ease both;
+}
+
+.bar-grow-in {
+  transform-origin: bottom center;
+  animation: barGrowIn 0.55s ease both;
+}
+
+.smooth-dropdown {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.smooth-dropdown.is-open {
+  grid-template-rows: 1fr;
+}
+
+.smooth-dropdown > .smooth-dropdown-panel {
+  overflow: hidden;
+  min-height: 0;
+  opacity: 0;
+  transform: translateY(-6px);
+  transition:
+    opacity 0.28s ease,
+    transform 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.smooth-dropdown.is-open > .smooth-dropdown-panel {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.sidebar-rail {
+  width: 0;
+  overflow: hidden;
+  transition: width 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.sidebar-rail.is-open {
+  width: 260px;
+}
+
+.sidebar-rail-inner {
+  width: 260px;
+  height: 100%;
+}
+
+.mobile-sidebar-scrim {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.28s ease;
+}
+
+.mobile-sidebar-scrim.is-open {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.mobile-sidebar-panel {
+  transform: translateX(-100%);
+  transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.mobile-sidebar-panel.is-open {
+  transform: translateX(0);
+}
+
+.curriculum-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: #9fd9d0 transparent;
+}
+
+.curriculum-scroll::-webkit-scrollbar {
+  width: 6px;
+}
+
+.curriculum-scroll::-webkit-scrollbar-track {
+  margin-block: 4px;
+  background: transparent;
+}
+
+.curriculum-scroll::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: linear-gradient(180deg, #7ee8dc 0%, #14c4b0 100%);
+}
+
+.curriculum-scroll::-webkit-scrollbar-thumb:hover {
+  background: #0e9b8d;
+}
+
+.toggle-right {
+  transform: translateX(100%);
+}
+
+.toggle-to-right {
+  animation: toggleRight 0.35s ease forwards;
+}
+
+.toggle-to-left {
+  animation: toggleLeft 0.35s ease forwards;
+}
+
+html {
+  color-scheme: light;
+  scroll-padding-top: 88px;
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-jakarta), "Plus Jakarta Sans", sans-serif;
 }
