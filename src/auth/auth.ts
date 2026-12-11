@@ -39,7 +39,8 @@ export const auth = betterAuth({
   session: {
     expiresIn: 60 * 60 * 24 * 14,
     updateAge: 60 * 60 * 24,
-    cookieCache: { enabled: false },
+    // Cache session cookie payload briefly so post-login navigations skip a DB hit.
+    cookieCache: { enabled: true, maxAge: 5 * 60 },
   },
   advanced: {
     useSecureCookies: isProd,

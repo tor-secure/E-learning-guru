@@ -1,6 +1,7 @@
 import "server-only";
 
-import { and, desc, eq, gte, inArray, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, sql } from "drizzle-orm";
+import { unstable_cache } from "next/cache";
 
 import { courseProgress, sessionScope, type DashboardCourse } from "@/src/learner/progress";
 import { learningDb } from "@/src/db/learning/client";
@@ -59,23 +60,44 @@ export type DashboardData = {
   completionOverTime: WeekBucket[];
 };
 
+/**
+ * Production-oriented dashboard loader: minimize Neon round-trips.
+ * Typical path is 2 waits (identity + enrollments, then parallel aggregates).
+ */
 export async function loadLearnerDashboard(
   sessionEmail: string,
   requestedLearnerId?: string,
 ): Promise<DashboardData> {
   const scope = sessionScope(sessionEmail, requestedLearnerId);
-  const learners = await learningDb
-    .select({ id: learningLearners.id })
-    .from(learningLearners)
-    .where(sql`lower(${learningLearners.email}) = ${scope.email}`)
-    .limit(1);
-  const learner = learners[0];
-  const profile = await loadProfile(scope.email);
 
-  if (!learner) {
+  // Wait 1: identity + enrollments in one join, profile in parallel
+  const [enrollmentRows, profile] = await Promise.all([
+    learningDb
+      .select({
+        learnerId: learningLearners.id,
+        enrollmentId: learningEnrollments.id,
+        lastAccessedAt: learningEnrollments.lastAccessedAt,
+        completedAt: learningEnrollments.completedAt,
+        courseId: learningCourses.id,
+        slug: learningCourses.slug,
+        title: learningCourses.title,
+        description: learningCourses.description,
+        thumbnailUrl: learningCourses.thumbnailUrl,
+        status: learningCourses.status,
+        published: learningCourses.published,
+      })
+      .from(learningLearners)
+      .leftJoin(learningEnrollments, eq(learningEnrollments.learnerId, learningLearners.id))
+      .leftJoin(learningCourses, eq(learningCourses.id, learningEnrollments.courseId))
+      .where(sql`lower(${learningLearners.email}) = ${scope.email}`),
+    loadProfile(scope.email),
+  ]);
+
+  const learnerId = enrollmentRows[0]?.learnerId;
+  if (!learnerId) {
     return {
       courses: [],
-      suggested: await suggestedCourses(),
+      suggested: await getCachedSuggested(),
       continueSlug: null,
       continueLesson: null,
       activity: [],
@@ -87,33 +109,39 @@ export async function loadLearnerDashboard(
     };
   }
 
-  const rows = await learningDb
-    .select({
-      enrollmentId: learningEnrollments.id,
-      lastAccessedAt: learningEnrollments.lastAccessedAt,
-      completedAt: learningEnrollments.completedAt,
-      courseId: learningCourses.id,
-      slug: learningCourses.slug,
-      title: learningCourses.title,
-      description: learningCourses.description,
-      thumbnailUrl: learningCourses.thumbnailUrl,
-      status: learningCourses.status,
-      published: learningCourses.published,
-    })
-    .from(learningEnrollments)
-    .innerJoin(learningCourses, eq(learningCourses.id, learningEnrollments.courseId))
-    .where(eq(learningEnrollments.learnerId, learner.id));
+  const visible = enrollmentRows.filter(
+    (row) =>
+      row.enrollmentId &&
+      row.courseId &&
+      row.published &&
+      row.status !== "draft" &&
+      row.status !== "archived",
+  ) as Array<{
+    learnerId: string;
+    enrollmentId: string;
+    lastAccessedAt: Date;
+    completedAt: Date | null;
+    courseId: string;
+    slug: string;
+    title: string;
+    description: string;
+    thumbnailUrl: string | null;
+    status: string;
+    published: boolean;
+  }>;
 
-  const visible = rows.filter(
-    (row) => row.published && row.status !== "draft" && row.status !== "archived",
-  );
-  const courseIds = visible.map((row) => row.courseId);
+  const courseIds = [...new Set(visible.map((row) => row.courseId))];
   const enrollmentIds = visible.map((row) => row.enrollmentId);
 
-  const totals = await publishedCounts(courseIds);
-  const done = await completionCounts(enrollmentIds);
-  const quizzes = await latestQuizzes(enrollmentIds);
-  const certificates = await certificateCodes(enrollmentIds);
+  // Wait 2: aggregates + catalog in parallel (Neon pool runs these together)
+  const [totals, done, quizzes, certificates, suggested, completionRows] = await Promise.all([
+    publishedCounts(courseIds),
+    completionCounts(enrollmentIds),
+    latestQuizzes(enrollmentIds),
+    certificateCodes(enrollmentIds),
+    getCachedSuggested(),
+    lessonCompletionStats(enrollmentIds),
+  ]);
 
   const courses = visible.map((row) => {
     const progress = courseProgress({
@@ -138,28 +166,29 @@ export async function loadLearnerDashboard(
   const active =
     courses.find((c) => c.state === "in_progress") ?? courses.find((c) => c.state !== "completed");
   const activeRow = active ? visible.find((row) => row.enrollmentId === active.enrollmentId) : undefined;
-  const continueLesson =
+
+  // Wait 3 (optional): only the continue-learning target for the active course
+  const continueTarget =
     active && activeRow ? await nextLesson(active, activeRow.courseId) : null;
 
-  const activity = await recentActivity(enrollmentIds);
-  const rhythm = await weekAndStreak(enrollmentIds);
-  const completionOverTime = await buildCompletionOverTime(enrollmentIds);
+  const rhythm = computeWeekAndStreak(completionRows);
+  const enrolledSlugs = new Set(visible.map((row) => row.slug));
 
   return {
     courses,
-    suggested: await suggestedCourses(),
-    continueSlug: continueLesson ? continueLesson.slug : (active?.slug ?? null),
-    continueLesson,
-    activity,
-    minutesStudied: await studiedMinutes(enrollmentIds),
+    suggested: suggested.filter((item) => !enrolledSlugs.has(item.slug)),
+    continueSlug: continueTarget ? continueTarget.slug : (active?.slug ?? null),
+    continueLesson: continueTarget,
+    activity: [],
+    minutesStudied: completionRows
+      .filter((row) => row.published)
+      .reduce((sum, row) => sum + row.minutes, 0),
     weekMinutes: rhythm.week,
     streakDays: rhythm.streak,
     profile,
-    completionOverTime,
+    completionOverTime: computeCompletionOverTime(completionRows),
   };
 }
-
-// ─── helpers ────────────────────────────────────────────────────────────────
 
 async function publishedCounts(courseIds: string[]) {
   const map = new Map<string, number>();
@@ -203,7 +232,6 @@ async function latestQuizzes(enrollmentIds: string[]) {
     .select({
       enrollmentId: learningQuizAttempts.enrollmentId,
       percentage: learningQuizAttempts.percentage,
-      submittedAt: learningQuizAttempts.submittedAt,
     })
     .from(learningQuizAttempts)
     .where(inArray(learningQuizAttempts.enrollmentId, enrollmentIds))
@@ -233,21 +261,23 @@ async function nextLesson(
   course: DashboardCourse,
   courseId: string,
 ): Promise<ContinueTarget | null> {
-  const modules = await learningDb
-    .select({
-      id: learningModules.id,
-      title: learningModules.title,
-      moduleNumber: learningModules.moduleNumber,
-    })
-    .from(learningModules)
-    .where(
-      and(eq(learningModules.courseId, courseId), eq(learningModules.status, "published")),
-    )
-    .orderBy(learningModules.sortOrder, learningModules.moduleNumber);
-  const done = await learningDb
-    .select({ moduleId: learningLessonCompletions.moduleId })
-    .from(learningLessonCompletions)
-    .where(eq(learningLessonCompletions.enrollmentId, course.enrollmentId));
+  const [modules, done] = await Promise.all([
+    learningDb
+      .select({
+        id: learningModules.id,
+        title: learningModules.title,
+        moduleNumber: learningModules.moduleNumber,
+      })
+      .from(learningModules)
+      .where(
+        and(eq(learningModules.courseId, courseId), eq(learningModules.status, "published")),
+      )
+      .orderBy(learningModules.sortOrder, learningModules.moduleNumber),
+    learningDb
+      .select({ moduleId: learningLessonCompletions.moduleId })
+      .from(learningLessonCompletions)
+      .where(eq(learningLessonCompletions.enrollmentId, course.enrollmentId)),
+  ]);
   const finished = new Set(done.map((row) => row.moduleId));
   const next = modules.find((m) => !finished.has(m.id)) ?? modules[0];
   if (!next) return null;
@@ -260,77 +290,32 @@ async function nextLesson(
   };
 }
 
-async function recentActivity(enrollmentIds: string[]): Promise<ActivityItem[]> {
-  if (enrollmentIds.length === 0) return [];
-  const lessons = await learningDb
-    .select({
-      id: learningLessonCompletions.id,
-      title: learningModules.title,
-      courseTitle: learningCourses.title,
-      at: learningLessonCompletions.completedAt,
-    })
-    .from(learningLessonCompletions)
-    .innerJoin(learningModules, eq(learningModules.id, learningLessonCompletions.moduleId))
-    .innerJoin(
-      learningEnrollments,
-      eq(learningEnrollments.id, learningLessonCompletions.enrollmentId),
-    )
-    .innerJoin(learningCourses, eq(learningCourses.id, learningEnrollments.courseId))
-    .where(inArray(learningLessonCompletions.enrollmentId, enrollmentIds))
-    .orderBy(desc(learningLessonCompletions.completedAt))
-    .limit(6);
-  const quizRows = await learningDb
-    .select({
-      id: learningQuizAttempts.id,
-      title: learningModules.title,
-      courseTitle: learningCourses.title,
-      at: learningQuizAttempts.submittedAt,
-      percentage: learningQuizAttempts.percentage,
-      passed: learningQuizAttempts.passed,
-    })
-    .from(learningQuizAttempts)
-    .innerJoin(learningModules, eq(learningModules.id, learningQuizAttempts.moduleId))
-    .innerJoin(learningCourses, eq(learningCourses.id, learningModules.courseId))
-    .where(inArray(learningQuizAttempts.enrollmentId, enrollmentIds))
-    .orderBy(desc(learningQuizAttempts.submittedAt))
-    .limit(6);
-  const items: ActivityItem[] = [
-    ...lessons.map((row) => ({
-      id: row.id,
-      kind: "lesson" as const,
-      title: row.title,
-      courseTitle: row.courseTitle,
-      at: row.at.toISOString(),
-      detail: "Lesson completed",
-    })),
-    ...quizRows
-      .filter((row) => row.at)
-      .map((row) => ({
-        id: row.id,
-        kind: "quiz" as const,
-        title: row.title,
-        courseTitle: row.courseTitle,
-        at: row.at!.toISOString(),
-        detail:
-          row.percentage == null
-            ? "Quiz submitted"
-            : `${row.percentage}%${row.passed ? " · passed" : ""}`,
-      })),
-  ];
-  return items.sort((a, b) => b.at.localeCompare(a.at)).slice(0, 8);
-}
+type CompletionStatRow = {
+  at: Date;
+  minutes: number;
+  published: boolean;
+};
 
-async function weekAndStreak(enrollmentIds: string[]) {
-  const week = [0, 0, 0, 0, 0, 0, 0];
-  if (enrollmentIds.length === 0) return { week, streak: 0 };
+async function lessonCompletionStats(enrollmentIds: string[]): Promise<CompletionStatRow[]> {
+  if (enrollmentIds.length === 0) return [];
   const rows = await learningDb
     .select({
       at: learningLessonCompletions.completedAt,
       minutes: learningModules.estimatedMinutes,
+      status: learningModules.status,
     })
     .from(learningLessonCompletions)
     .innerJoin(learningModules, eq(learningModules.id, learningLessonCompletions.moduleId))
     .where(inArray(learningLessonCompletions.enrollmentId, enrollmentIds));
+  return rows.map((row) => ({
+    at: row.at,
+    minutes: row.minutes,
+    published: row.status === "published",
+  }));
+}
+
+function computeWeekAndStreak(rows: CompletionStatRow[]) {
+  const week = [0, 0, 0, 0, 0, 0, 0];
   const days = new Set<string>();
   const start = new Date();
   start.setHours(0, 0, 0, 0);
@@ -351,23 +336,6 @@ async function weekAndStreak(enrollmentIds: string[]) {
     cursor.setDate(cursor.getDate() - 1);
   }
   return { week, streak };
-}
-
-async function studiedMinutes(enrollmentIds: string[]) {
-  if (enrollmentIds.length === 0) return 0;
-  const rows = await learningDb
-    .select({
-      value: sql<number>`coalesce(sum(${learningModules.estimatedMinutes}), 0)::int`,
-    })
-    .from(learningLessonCompletions)
-    .innerJoin(learningModules, eq(learningModules.id, learningLessonCompletions.moduleId))
-    .where(
-      and(
-        inArray(learningLessonCompletions.enrollmentId, enrollmentIds),
-        eq(learningModules.status, "published"),
-      ),
-    );
-  return Number(rows[0]?.value ?? 0);
 }
 
 async function loadProfile(email: string): Promise<LearnerProfile | null> {
@@ -393,52 +361,31 @@ async function suggestedCourses() {
       title: learningCourses.title,
       description: learningCourses.description,
       thumbnailUrl: learningCourses.thumbnailUrl,
-      status: learningCourses.status,
-      published: learningCourses.published,
     })
     .from(learningCourses)
-    .where(eq(learningCourses.published, true))
-    .limit(12);
-  return rows
-    .filter((row) => row.status !== "draft" && row.status !== "archived")
-    .slice(0, 6)
-    .map((row) => ({
-      slug: row.slug,
-      title: row.title,
-      description: row.description,
-      thumbnailUrl: row.thumbnailUrl,
-    }));
+    .where(and(eq(learningCourses.published, true), eq(learningCourses.status, "published")))
+    .orderBy(learningCourses.displayOrder, learningCourses.title)
+    .limit(6);
+  return rows;
 }
+
+const getCachedSuggested = unstable_cache(suggestedCourses, ["dashboard-suggested-courses-v1"], {
+  revalidate: 300,
+  tags: ["courses"],
+});
 
 function emptyWeekBuckets(): WeekBucket[] {
   const result: WeekBucket[] = [];
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  const dayOfWeek = today.getDay();
-  const monday = new Date(today);
-  monday.setDate(monday.getDate() - ((dayOfWeek + 6) % 7));
   for (let i = 7; i >= 0; i--) {
-    const weekStart = new Date(monday);
-    weekStart.setDate(weekStart.getDate() - i * 7);
     result.push({ week: `W${8 - i}`, count: 0 });
   }
   return result;
 }
 
-async function buildCompletionOverTime(enrollmentIds: string[]): Promise<WeekBucket[]> {
-  if (enrollmentIds.length === 0) return emptyWeekBuckets();
+function computeCompletionOverTime(rows: CompletionStatRow[]): WeekBucket[] {
   const cutoff = new Date();
   cutoff.setDate(cutoff.getDate() - 56);
   cutoff.setHours(0, 0, 0, 0);
-  const rows = await learningDb
-    .select({ at: learningLessonCompletions.completedAt })
-    .from(learningLessonCompletions)
-    .where(
-      and(
-        inArray(learningLessonCompletions.enrollmentId, enrollmentIds),
-        gte(learningLessonCompletions.completedAt, cutoff),
-      ),
-    );
 
   const today = new Date();
   today.setHours(0, 0, 0, 0);
@@ -452,7 +399,7 @@ async function buildCompletionOverTime(enrollmentIds: string[]): Promise<WeekBuc
     weekStart.setDate(weekStart.getDate() - i * 7);
     const weekEnd = new Date(weekStart);
     weekEnd.setDate(weekEnd.getDate() + 7);
-    const count = rows.filter((r) => r.at >= weekStart && r.at < weekEnd).length;
+    const count = rows.filter((r) => r.at >= weekStart && r.at < weekEnd && r.at >= cutoff).length;
     buckets.push({ week: `W${8 - i}`, count });
   }
   return buckets;

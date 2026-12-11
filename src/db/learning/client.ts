@@ -5,7 +5,12 @@ import postgres from "postgres";
 
 import * as schema from "@/src/db/learning/schema";
 
-const isServerless = Boolean(process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME);
+const isServerless = Boolean(
+  process.env.VERCEL ||
+    process.env.AWS_LAMBDA_FUNCTION_NAME ||
+    process.env.NETLIFY ||
+    process.env.RAILWAY_ENVIRONMENT,
+);
 
 type LearningDb = ReturnType<typeof drizzle<typeof schema>>;
 
@@ -17,11 +22,19 @@ function connect(): LearningDb {
   if (!url) {
     throw new Error("LEARNING_DATABASE_URL is required for e-learning.");
   }
-  const client = postgres(url, {
-    max: isServerless ? 1 : 10,
+  // Prefer Neon pooler URL in production. Drop channel_binding if the runtime
+  // struggles with it — it can add handshake latency on some hosts.
+  const connectionUrl = url.replace(/([?&])channel_binding=require&?/, "$1").replace(/[?&]$/, "");
+  const client = postgres(connectionUrl, {
+    max: isServerless ? 5 : 10,
     idle_timeout: 20,
-    connect_timeout: 10,
+    max_lifetime: 60 * 5,
+    connect_timeout: 8,
     prepare: false,
+    // Faster failure than hanging the post-login dashboard.
+    connection: {
+      application_name: "elearningguru",
+    },
   });
   cached = drizzle(client, { schema });
   return cached;

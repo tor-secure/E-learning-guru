@@ -64,10 +64,12 @@ async function Dashboard({
 }: {
   searchParams: Promise<{ saved?: string; error?: string }>;
 }) {
-  const session = await auth.api.getSession({ headers: await headers() });
+  const [session, query] = await Promise.all([
+    auth.api.getSession({ headers: await headers() }),
+    searchParams,
+  ]);
   if (!learnerSessionAllowed(session) || !session?.user?.email) redirect("/sign-in");
 
-  const query = await searchParams;
   const user = session.user;
   const first = user.name.split(" ")[0] || "there";
 
