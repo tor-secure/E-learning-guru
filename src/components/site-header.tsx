@@ -31,6 +31,14 @@ export function SiteHeader() {
           <Link href="/#resources" className="border-b-2 border-transparent pb-1 transition-colors duration-200 hover:border-[#12b5a5] hover:text-[#0e9b8d]">
             Resources
           </Link>
+          <a
+            href="https://consentguru.com"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="border-b-2 border-transparent pb-1 transition-colors duration-200 hover:border-[#12b5a5] hover:text-[#0e9b8d]"
+          >
+            Consent Guru
+          </a>
         </nav>
         <div className="justify-self-end">
           <HeaderAuth />
