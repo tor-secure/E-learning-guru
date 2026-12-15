@@ -143,19 +143,27 @@ export function CourseStudio({
       sortOrder: index + 1,
       moduleNumber: index + 1,
     }));
+    const previous = modules;
     setModules(ordered);
     setDragModuleId(null);
     setBusy(true);
-    const result = await reorderModules(
-      course.id,
-      ordered.map((module) => module.id),
-    );
-    setBusy(false);
-    if (result.ok) {
-      showToast("Module order saved.", "ok");
-      refresh();
-    } else {
-      showToast(result.error, "error");
+    try {
+      const result = await reorderModules(
+        course.id,
+        ordered.map((module) => module.id),
+      );
+      if (result.ok) {
+        showToast("Module order saved.", "ok");
+        refresh();
+      } else {
+        setModules(previous);
+        showToast(result.error, "error");
+      }
+    } catch {
+      setModules(previous);
+      showToast("Could not save module order.", "error");
+    } finally {
+      setBusy(false);
     }
   }
 
@@ -371,16 +379,15 @@ export function CourseStudio({
           </div>
         ) : null}
 
-        {tab === "module" ? (
+        <div className={tab === "module" ? "space-y-4" : "hidden"} hidden={tab !== "module"}>
           <ModuleEditor
             key={selectedModule?.id ?? "new-module"}
             courseId={course.id}
             module={selectedModule}
             onSubmitForm={(form) => void submitStudioAction(saveModule, form)}
           />
-        ) : null}
 
-        {tab === "module" && selectedModule ? (
+        {selectedModule ? (
           <div className="rounded-2xl border border-[#f5c2c0] bg-[#fff8f8] p-4">
             <p className="text-sm font-semibold text-[#b42318]">Module actions</p>
             <p className="mt-1 text-xs leading-5 text-[#8a4b48]">
@@ -419,6 +426,7 @@ export function CourseStudio({
             </div>
           </div>
         ) : null}
+        </div>
 
         {tab === "quiz" ? (
           !selectedModule ? (

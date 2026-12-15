@@ -7,7 +7,7 @@
   <style>
     @page {
       size: A4;
-      margin: 18mm 16mm 20mm 16mm;
+      margin: 0;
     }
 
     :root {
@@ -24,7 +24,7 @@
       --white: #ffffff;
     }
 
-    * { box-sizing: border-box; }
+    * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     html, body {
       margin: 0;
       padding: 0;
@@ -59,20 +59,26 @@
     a { color: var(--teal-deep); text-decoration: none; }
 
     .cover {
-      min-height: 100vh;
+      width: 210mm;
+      height: 297mm;
+      margin: 0;
+      padding: 16mm 16mm 14mm;
+      box-sizing: border-box;
+      overflow: hidden;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
       page-break-after: always;
+      break-after: page;
       background:
-        radial-gradient(ellipse at 100% 0%, rgba(20, 196, 176, 0.18), transparent 55%),
-        radial-gradient(ellipse at 0% 100%, rgba(22, 50, 79, 0.12), transparent 50%),
-        linear-gradient(165deg, #071525 0%, #16324f 48%, #0e9b8d 140%);
+        radial-gradient(ellipse at 100% 0%, rgba(20, 196, 176, 0.22), transparent 52%),
+        radial-gradient(ellipse at 0% 100%, rgba(20, 196, 176, 0.16), transparent 46%),
+        linear-gradient(165deg, #071525 0%, #16324f 55%, #0e9b8d 150%);
       color: var(--white);
-      padding: 28px 8px 24px;
-      margin: -18mm -16mm 0;
-      width: calc(100% + 32mm);
-      box-sizing: border-box;
+    }
+
+    .sheet {
+      padding: 14mm 16mm 16mm;
     }
 
     .cover-top { display: flex; align-items: center; justify-content: space-between; }
@@ -88,13 +94,13 @@
     }
 
     .cover-logo {
-      width: 280px;
-      max-width: 70%;
+      width: 200px;
+      max-width: 62%;
       height: auto;
-      filter: drop-shadow(0 8px 18px rgba(0,0,0,0.25));
+      display: block;
     }
 
-    .cover-hero { margin-top: 70px; }
+    .cover-hero { margin-top: 18mm; }
     .cover-kicker {
       color: var(--teal);
       font-weight: 800;
@@ -105,9 +111,9 @@
     }
     .cover h1 {
       color: var(--white);
-      font-size: 34pt;
-      max-width: 14ch;
-      margin-bottom: 14px;
+      font-size: 30pt;
+      max-width: 15ch;
+      margin-bottom: 12px;
     }
     .cover-lead {
       max-width: 42ch;
@@ -118,8 +124,8 @@
     .cover-meta {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 12px;
-      max-width: 420px;
+      gap: 10px;
+      max-width: 150mm;
     }
     .meta-card {
       background: rgba(255,255,255,0.08);
@@ -279,6 +285,24 @@
     .checklist li { list-style: none; padding-left: 0; }
     .checklist li::before { content: "☐ "; color: var(--teal-deep); font-weight: 700; }
 
+    figure.shot {
+      margin: 8px 0 16px;
+      page-break-inside: avoid;
+    }
+    figure.shot img {
+      width: 100%;
+      height: auto;
+      display: block;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: white;
+    }
+    figure.shot figcaption {
+      margin-top: 6px;
+      font-size: 9pt;
+      color: var(--muted);
+    }
+
     .footer-note {
       margin-top: 28px;
       padding-top: 12px;
@@ -315,8 +339,8 @@
       <p class="cover-kicker">Super Admin · Content Studio</p>
       <h1>How to manage courses, modules &amp; quizzes</h1>
       <p class="cover-lead">
-        A practical guide for creating, editing, publishing, and deleting learning content
-        in the E-Learning Guru Super Admin panel.
+        A practical guide for creating, editing, publishing, and deleting courses
+        in Course Studio. Each module follows a fixed 15-section learner path.
       </p>
       <div class="cover-meta">
         <div class="meta-card">
@@ -329,7 +353,7 @@
         </div>
         <div class="meta-card">
           <span>Version</span>
-          <strong>1.0 · March 2026</strong>
+          <strong>1.2 · December 2026</strong>
         </div>
         <div class="meta-card">
           <span>Powered by</span>
@@ -339,10 +363,11 @@
     </div>
     <div class="cover-footer">
       <div>Confidential — for authorised administrators only</div>
-      <div>www · /admin</div>
+      <div>Sign in, then open /admin</div>
     </div>
   </section>
 
+  <div class="sheet">
   <!-- BODY HEADER + TOC -->
   <div class="page-header">
     <img src="logo.png" alt="E-Learning Guru" />
@@ -361,8 +386,9 @@
       <li><a href="#studio">Course Content Studio</a></li>
       <li><a href="#edit-course">Editing course details</a></li>
       <li><a href="#modules">Adding &amp; editing modules</a></li>
-      <li><a href="#quiz">Building module quizzes</a></li>
-      <li><a href="#learner-rules">How learners experience quizzes &amp; exams</a></li>
+      <li><a href="#sections">The 15 learner sections</a></li>
+      <li><a href="#quiz">Building the knowledge check</a></li>
+      <li><a href="#learner-rules">What learners see</a></li>
       <li><a href="#delete">Archiving &amp; deleting content</a></li>
       <li><a href="#checklist">Go-live checklist</a></li>
       <li><a href="#troubleshoot">Troubleshooting</a></li>
@@ -408,6 +434,10 @@
         <p>Use <span class="pill">Archive</span> or <span class="pill" style="background:#b42318">Delete</span> on each row.</p>
       </div>
     </div>
+    <figure class="shot">
+      <img src="manual/admin-home.png" alt="Super Admin home showing course counts, the course list, and the start of the new course form" />
+      <figcaption>Figure 1. Super Admin home. Click a course title to open Course Studio. Archive and Delete are on each row. The new-course form is below the list.</figcaption>
+    </figure>
   </section>
 
   <section id="create-course" class="section">
@@ -455,6 +485,10 @@
       <div class="label">Workflow</div>
       Recommended order: Course details → Modules (content) → Quiz bank per module → Publish course &amp; modules → Preview.
     </div>
+    <figure class="shot">
+      <img src="manual/studio-course.png" alt="Course Studio with the module sidebar and the Course details form" />
+      <figcaption>Figure 2. Course Studio on the Course tab. Drag a module in the sidebar to reorder it. Preview opens the public course page.</figcaption>
+    </figure>
   </section>
 
   <section id="edit-course" class="section">
@@ -478,100 +512,149 @@
 
   <section id="modules" class="section">
     <h2>6. Adding &amp; editing modules</h2>
+    <p>
+      A module is the lesson. There is no separate lesson record. Every module uses the same
+      <strong>15-section</strong> path. Section titles are fixed and cannot be reordered.
+    </p>
+    <figure class="shot">
+      <img src="manual/studio-module.png" alt="Module tab listing the 15 fixed sections above the title and status fields" />
+      <figcaption>Figure 3. The Module tab. The numbered list is the learner path. Title, slug, time, and status sit under that list, then the section fields.</figcaption>
+    </figure>
     <h3>Add a module</h3>
     <ol class="steps">
       <li>In the sidebar, click <strong>Add</strong>.</li>
-      <li>The Module tab opens with an empty form.</li>
-      <li>Fill the fields (see table below).</li>
-      <li>Click <strong>Create module</strong>.</li>
-      <li>The new module appears in the sidebar. Select it any time to edit.</li>
+      <li>The Module tab opens with an empty form titled <strong>Add module</strong>.</li>
+      <li>Enter a title and a slug that is unique inside this course.</li>
+      <li>Set estimated minutes and leave status as <strong>Draft</strong> until the content is ready.</li>
+      <li>Fill the section fields. Introduction is required. The other sections can be filled as you go.</li>
+      <li>Click <strong>Create module</strong>. The new module appears in the sidebar.</li>
     </ol>
-
-    <h3>Module fields</h3>
-    <table>
-      <thead>
-        <tr><th>Field</th><th>Purpose</th></tr>
-      </thead>
-      <tbody>
-        <tr><td>Title / Slug</td><td>Module name and unique slug within the course</td></tr>
-        <tr><td>Summary / overview</td><td>Rich-text intro shown to learners</td></tr>
-        <tr><td>Learning objectives</td><td>One objective per line</td></tr>
-        <tr><td>Lesson content</td><td>Main lesson body (rich text)</td></tr>
-        <tr><td>Key concepts</td><td>One concept per line</td></tr>
-        <tr><td>Practical example</td><td>Worked example (rich text)</td></tr>
-        <tr><td>Case study</td><td>Scenario content (rich text)</td></tr>
-        <tr><td>Key takeaways</td><td>One takeaway per line</td></tr>
-        <tr><td>Section headings</td><td>Optional custom labels for Overview, Objectives, Lesson, Concepts, Example, Case study, Takeaways</td></tr>
-        <tr><td>Estimated minutes</td><td>Time estimate for this module</td></tr>
-        <tr><td>Status</td><td>Draft or Published</td></tr>
-        <tr><td>Video provider + id/URL</td><td>None, YouTube, Vimeo, or HTTPS file — paste id or link (not iframe embed HTML)</td></tr>
-        <tr><td>Video transcript</td><td>Optional transcript text</td></tr>
-      </tbody>
-    </table>
 
     <h3>Edit an existing module</h3>
     <ol class="steps">
-      <li>Click the module in the left sidebar (or open the Module tab after selecting it).</li>
-      <li>Update any fields.</li>
-      <li>Click <strong>Save module</strong>.</li>
+      <li>Click the module in the left sidebar. The Module tab opens on that module.</li>
+      <li>Update any section. Switching to the Course or Quiz tab keeps unsaved text on the current module.</li>
+      <li>Selecting a different module in the sidebar replaces the form. Save first if you need to keep those edits.</li>
+      <li>Click <strong>Save module</strong> and wait for the success toast.</li>
     </ol>
 
+    <h3>Rich text</h3>
+    <p>
+      Long sections use a formatting bar: <strong>B</strong>, <strong>I</strong>, <strong>U</strong>, Left, Center, Right, and List.
+      On save, only that formatting is kept. Scripts, embedded frames, images, and links are removed.
+      There is no file-upload button. Paste text, not a document or image.
+    </p>
+
+    <h3>Video</h3>
+    <p>
+      Section 05 uses a provider and a video id or URL. Choose <strong>None</strong>, <strong>YouTube</strong>,
+      <strong>Vimeo</strong>, or <strong>HTTPS file</strong>. Paste a video id or an HTTPS link.
+      Do not paste iframe embed HTML. Add an optional transcript in <strong>Video transcript</strong>.
+    </p>
+
     <h3>Reorder modules</h3>
-    <p>Drag modules in the sidebar. The new order is saved automatically and updates module numbers.</p>
+    <p>
+      Drag a module in the sidebar and drop it on another. Numbers update automatically (01, 02, 03…).
+      If the save fails, the list returns to the previous order and an error toast appears.
+    </p>
 
     <h3>Unpublish or delete a module</h3>
     <ul>
-      <li><strong>Unpublish module</strong> — sets status to Draft so learners no longer see it as live content.</li>
+      <li><strong>Unpublish module</strong> — sets the module to Draft. Learners no longer see it.</li>
       <li><strong>Delete module</strong> — permanently removes the module, its questions, and related quiz progress. Confirm in the dialog. Remaining modules are renumbered.</li>
     </ul>
   </section>
 
+  <section id="sections" class="section">
+    <h2>7. The 15 learner sections</h2>
+    <p>Fill these in order on the Module tab. Learners see the same order.</p>
+    <table>
+      <thead>
+        <tr><th>#</th><th>Section</th><th>How to fill it</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>01</td><td>Prerequisites</td><td>Rich text. What the learner should already know.</td></tr>
+        <tr><td>02</td><td>Glossary</td><td>Rich text. Terms used in this module.</td></tr>
+        <tr><td>03</td><td>Introduction</td><td>Rich text. Required. This is the module opening.</td></tr>
+        <tr><td>04</td><td>Learning Objectives</td><td>One objective per line.</td></tr>
+        <tr><td>05</td><td>Video</td><td>Provider, video id or HTTPS URL, and an optional transcript.</td></tr>
+        <tr><td>06</td><td>Key Concept</td><td>One concept per line.</td></tr>
+        <tr><td>07</td><td>Sections / Rules Applicable</td><td>Rich text. The main rules or lesson body.</td></tr>
+        <tr><td>08</td><td>Real-Life and Corporate Examples</td><td>Rich text.</td></tr>
+        <tr><td>09</td><td>Cybersecurity Angle</td><td>Rich text.</td></tr>
+        <tr><td>10</td><td>Do's and Don'ts</td><td>Rich text.</td></tr>
+        <tr><td>11</td><td>Practical Checklist</td><td>One checklist item per line.</td></tr>
+        <tr><td>12</td><td>Case Study</td><td>Rich text.</td></tr>
+        <tr><td>13</td><td>What Should the Organisation Do?</td><td>Rich text.</td></tr>
+        <tr><td>14</td><td>5-Question Knowledge Check</td><td>Built on the Quiz tab. Not a text field.</td></tr>
+        <tr><td>15</td><td>Module Summary</td><td>Rich text. Learners reach this after they pass the knowledge check.</td></tr>
+      </tbody>
+    </table>
+  </section>
+
   <section id="quiz" class="section">
-    <h2>7. Building module quizzes</h2>
-    <p>Each module has its own question bank (maximum <strong>15</strong> questions, <strong>1 point</strong> each).</p>
+    <h2>8. Building the knowledge check</h2>
+    <p>
+      Section 14 is the question bank for that module. Store up to <strong>15</strong> questions.
+      Each question is worth <strong>1 point</strong>. Learners are shown <strong>5</strong> of them at random.
+    </p>
     <ol class="steps">
-      <li>Select a module in the sidebar.</li>
+      <li>Select a module in the sidebar. If none is selected, the Quiz tab asks you to create one first.</li>
       <li>Open the <strong>Quiz</strong> tab.</li>
-      <li>Fill the question form: type, prompt, explanation, difficulty, and choices.</li>
-      <li>Mark the correct choice(s) with the checkbox. Single / true-false need exactly one correct answer; multi needs at least one.</li>
-      <li>Click <strong>Save question</strong> (or update when editing).</li>
-      <li>Use <strong>Edit</strong> / <strong>Delete</strong> on each listed question. Drag questions to reorder.</li>
+      <li>Choose a type: <strong>Single choice</strong>, <strong>True or false</strong>, or <strong>Multiple select</strong>.</li>
+      <li>Write the prompt and an explanation learners see after they answer.</li>
+      <li>Fill the choice boxes. Tick <strong>Correct</strong> on the right answer. Single choice and true/false need exactly one correct choice. Multiple select needs at least one.</li>
+      <li>Click <strong>Add question</strong>. To change one later, click <strong>Edit</strong>, then <strong>Update question</strong>. <strong>Cancel edit</strong> returns to a blank form.</li>
+      <li>Drag questions to reorder them. Click <strong>Delete</strong> to remove one.</li>
     </ol>
+    <figure class="shot">
+      <img src="manual/studio-quiz.png" alt="Quiz tab with the add-question form, choice boxes, and Correct checkboxes" />
+      <figcaption>Figure 4. Add a question. Pick the type, write the prompt and explanation, then tick Correct on the right answer.</figcaption>
+    </figure>
+    <figure class="shot">
+      <img src="manual/studio-quiz-list.png" alt="Saved questions with Edit and Delete on each row" />
+      <figcaption>Figure 5. The question bank for the selected module. Drag a row to reorder it. Edit and Delete are on the right.</figcaption>
+    </figure>
     <div class="callout">
       <div class="label">Best practice</div>
-      Aim for a full bank of 15 strong questions per module so random draws stay varied for learners and the final exam.
+      Aim for a full bank of 15 questions so the 5-question draw, and the final exam, stay varied.
     </div>
   </section>
 
   <section id="learner-rules" class="section">
-    <h2>8. How learners experience quizzes &amp; exams</h2>
+    <h2>9. What learners see</h2>
+    <p>
+      A learner sees a course only when the course status is <strong>Published</strong>.
+      They see a module only when that module is also <strong>Published</strong>.
+      Draft and archived courses stay hidden. Use <strong>Preview</strong> in the studio to open the public course page.
+    </p>
     <table>
       <thead>
-        <tr><th>Activity</th><th>Draw</th><th>Pass mark</th><th>Notes</th></tr>
+        <tr><th>Activity</th><th>Draw</th><th>Pass mark</th><th>What it unlocks</th></tr>
       </thead>
       <tbody>
         <tr>
-          <td>End-of-module quiz</td>
-          <td>5 random from the module bank (up to 15)</td>
+          <td>5-Question Knowledge Check</td>
+          <td>5 random questions from the bank of up to 15</td>
           <td>50%</td>
-          <td>Fullscreen timed quiz; unlocks progress when passed</td>
+          <td>Module Summary, then the next module. Timer is 90 seconds per question.</td>
         </tr>
         <tr>
           <td>Final course exam</td>
-          <td>2 random questions from each module</td>
+          <td>2 random questions from each published module</td>
           <td>50%</td>
-          <td>Taken after modules are complete</td>
+          <td>Available after every module knowledge check is passed. Timer is 90 seconds per question.</td>
         </tr>
       </tbody>
     </table>
     <p>
-      Publishing a course without enough questions still allows content viewing, but quizzes/exams will be weak or unavailable.
-      Always publish modules only after the quiz bank is ready.
+      Until the knowledge check is passed, the learner can move through sections 01–14 and cannot open the Module Summary.
+      Publish a module only after its bank has enough questions for a 5-question draw.
     </p>
   </section>
 
   <section id="delete" class="section">
-    <h2>9. Archiving &amp; deleting content</h2>
+    <h2>10. Archiving &amp; deleting content</h2>
     <div class="grid-2">
       <div class="card">
         <h4>Archive</h4>
@@ -589,11 +672,11 @@
   </section>
 
   <section id="checklist" class="section">
-    <h2>10. Go-live checklist</h2>
+    <h2>11. Go-live checklist</h2>
     <ul class="checklist">
       <li>Course title, description, and thumbnail look correct</li>
       <li>Course status set to Published when ready</li>
-      <li>Every module has complete lesson content</li>
+      <li>Every module has the 15 sections filled, including Introduction and Module Summary</li>
       <li>Every module status is Published</li>
       <li>Videos (if any) play via Preview</li>
       <li>Each module has up to 15 quiz questions with correct answers marked</li>
@@ -603,7 +686,7 @@
   </section>
 
   <section id="troubleshoot" class="section">
-    <h2>11. Troubleshooting</h2>
+    <h2>12. Troubleshooting</h2>
     <table>
       <thead>
         <tr><th>Problem</th><th>What to try</th></tr>
@@ -615,7 +698,7 @@
         </tr>
         <tr>
           <td>Save fails / form error toast</td>
-          <td>Check required fields, slug format, and video URL (HTTPS or valid YouTube/Vimeo id — no iframe HTML).</td>
+          <td>Check required fields (course title, slug, description, instructor, difficulty; module title, slug, and Introduction). Video must be a YouTube id, Vimeo id, or HTTPS link — not iframe HTML.</td>
         </tr>
         <tr>
           <td>Cannot add more questions</td>
@@ -640,12 +723,13 @@
   <div class="footer-note">
     <div>
       <strong>E-Learning Guru</strong> · Powered by Consent Guru<br />
-      Super Admin User Manual v1.0
+      Course Studio User Manual v1.2
     </div>
     <div style="text-align:right">
       Brand colours: Navy <span class="path">#16324F</span> · Teal <span class="path">#14C4B0</span><br />
       For authorised administrators only
     </div>
+  </div>
   </div>
 
 </body>

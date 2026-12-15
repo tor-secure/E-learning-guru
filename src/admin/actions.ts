@@ -14,6 +14,7 @@ import {
   sameCourse,
 } from "@/src/admin/validation";
 import { learningDb } from "@/src/db/learning/client";
+import { sanitizeStudioHtml } from "@/src/learner/sanitize-html";
 import {
   learningCourses,
   learningModules,
@@ -45,6 +46,43 @@ function studioPath(courseId: string, query = "saved=1") {
   return `/admin/courses/${courseId}?${query}`;
 }
 
+function rich(value: FormDataEntryValue | null) {
+  return sanitizeStudioHtml(String(value ?? ""));
+}
+
+async function revalidateLearnerCourse(courseId: string) {
+  const rows = await learningDb
+    .select({ slug: learningCourses.slug })
+    .from(learningCourses)
+    .where(eq(learningCourses.id, courseId))
+    .limit(1);
+  const slug = rows[0]?.slug;
+  if (!slug) return;
+  revalidatePath(`/dashboard/courses/${slug}`);
+  revalidatePath(`/courses/${slug}`);
+}
+
+/** Park numbers in a negative range first so the unique (course, module_number) index does not collide. */
+async function writeModuleOrder(
+  tx: Pick<typeof learningDb, "update">,
+  courseId: string,
+  orderedIds: string[],
+) {
+  const now = new Date();
+  for (let index = 0; index < orderedIds.length; index += 1) {
+    await tx
+      .update(learningModules)
+      .set({ moduleNumber: -(index + 1), sortOrder: -(index + 1), updatedAt: now })
+      .where(and(eq(learningModules.id, orderedIds[index]), eq(learningModules.courseId, courseId)));
+  }
+  for (let index = 0; index < orderedIds.length; index += 1) {
+    await tx
+      .update(learningModules)
+      .set({ moduleNumber: index + 1, sortOrder: index + 1, updatedAt: now })
+      .where(and(eq(learningModules.id, orderedIds[index]), eq(learningModules.courseId, courseId)));
+  }
+}
+
 export type StudioSaveResult =
   | { ok: true; message: string; moduleId?: string }
   | { ok: false; error: string };
@@ -63,8 +101,8 @@ export async function saveCourse(formData: FormData): Promise<void | StudioSaveR
   const parsed = courseInput.safeParse({
     title: formData.get("title"),
     slug: formData.get("slug"),
-    description: formData.get("description"),
-    disclaimer: formData.get("disclaimer") || "",
+    description: rich(formData.get("description")),
+    disclaimer: rich(formData.get("disclaimer")),
     instructor: formData.get("instructor"),
     difficulty: formData.get("difficulty"),
     category: formData.get("category") || "",
@@ -117,7 +155,10 @@ export async function saveCourse(formData: FormData): Promise<void | StudioSaveR
   }
   revalidatePath("/admin");
   revalidatePath(`/admin/courses/${savedId}`);
-  if (data.slug) revalidatePath(`/dashboard/courses/${data.slug}`);
+  if (data.slug) {
+    revalidatePath(`/dashboard/courses/${data.slug}`);
+    revalidatePath(`/courses/${data.slug}`);
+  }
   if (clientMode) return { ok: true, message: "Course details saved successfully." };
   redirect(returnToStudio || !id ? studioPath(savedId) : "/admin?saved=1");
 }
@@ -127,7 +168,7 @@ export async function archiveCourse(formData: FormData) {
   if (!actor) return;
   const id = String(formData.get("id") || "");
   const existing = await learningDb
-    .select({ id: learningCourses.id })
+    .select({ id: learningCourses.id, slug: learningCourses.slug })
     .from(learningCourses)
     .where(eq(learningCourses.id, id))
     .limit(1);
@@ -138,6 +179,8 @@ export async function archiveCourse(formData: FormData) {
     .where(eq(learningCourses.id, id));
   await writeAudit(actor.id, "course.archive", "course", id, id);
   revalidatePath("/admin");
+  revalidatePath(`/dashboard/courses/${existing[0].slug}`);
+  revalidatePath(`/courses/${existing[0].slug}`);
   redirect("/admin?saved=1");
 }
 
@@ -146,7 +189,7 @@ export async function deleteCourse(formData: FormData) {
   if (!actor) redirect("/admin?error=denied");
   const id = String(formData.get("id") || "");
   const existing = await learningDb
-    .select({ id: learningCourses.id, title: learningCourses.title })
+    .select({ id: learningCourses.id, title: learningCourses.title, slug: learningCourses.slug })
     .from(learningCourses)
     .where(eq(learningCourses.id, id))
     .limit(1);
@@ -154,6 +197,8 @@ export async function deleteCourse(formData: FormData) {
   await learningDb.delete(learningCourses).where(eq(learningCourses.id, id));
   await writeAudit(actor.id, "course.delete", "course", id, id);
   revalidatePath("/admin");
+  revalidatePath(`/dashboard/courses/${existing[0].slug}`);
+  revalidatePath(`/courses/${existing[0].slug}`);
   redirect("/admin?saved=1");
 }
 
@@ -169,20 +214,20 @@ export async function saveModule(formData: FormData): Promise<void | StudioSaveR
     courseId,
     title: formData.get("title"),
     slug: formData.get("slug"),
-    summary: formData.get("summary"),
-    lessonContent: formData.get("lessonContent") || "",
+    summary: rich(formData.get("summary")),
+    lessonContent: rich(formData.get("lessonContent")),
     learningObjectives: lines(formData.get("learningObjectives")),
     keyConcepts: lines(formData.get("keyConcepts")),
-    practicalExample: formData.get("practicalExample") || "",
-    caseStudy: formData.get("caseStudy") || "",
-    keyTakeaways: plainLines(formData.get("moduleSummary") || formData.get("keyTakeaways")),
-    prerequisites: formData.get("prerequisites") || "",
-    glossary: formData.get("glossary") || "",
-    cybersecurityAngle: formData.get("cybersecurityAngle") || "",
-    dosAndDonts: formData.get("dosAndDonts") || "",
+    practicalExample: rich(formData.get("practicalExample")),
+    caseStudy: rich(formData.get("caseStudy")),
+    keyTakeaways: plainLines(rich(formData.get("moduleSummary")) || String(formData.get("keyTakeaways") || "")),
+    prerequisites: rich(formData.get("prerequisites")),
+    glossary: rich(formData.get("glossary")),
+    cybersecurityAngle: rich(formData.get("cybersecurityAngle")),
+    dosAndDonts: rich(formData.get("dosAndDonts")),
     practicalChecklist: lines(formData.get("practicalChecklist")),
-    organisationAction: formData.get("organisationAction") || "",
-    moduleSummary: formData.get("moduleSummary") || "",
+    organisationAction: rich(formData.get("organisationAction")),
+    moduleSummary: rich(formData.get("moduleSummary")),
     estimatedMinutes: Number(formData.get("estimatedMinutes") || 1),
     status: formData.get("status"),
     videoProvider: formData.get("videoProvider") || "none",
@@ -299,12 +344,7 @@ export async function saveModule(formData: FormData): Promise<void | StudioSaveR
     .where(eq(learningCourses.id, parsed.data.courseId));
   revalidatePath(`/admin/courses/${parsed.data.courseId}`);
   revalidatePath("/admin");
-  const courseSlug = await learningDb
-    .select({ slug: learningCourses.slug })
-    .from(learningCourses)
-    .where(eq(learningCourses.id, parsed.data.courseId))
-    .limit(1);
-  if (courseSlug[0]?.slug) revalidatePath(`/dashboard/courses/${courseSlug[0].slug}`);
+  await revalidateLearnerCourse(parsed.data.courseId);
   if (clientMode) {
     return {
       ok: true,
@@ -326,17 +366,16 @@ export async function reorderModules(courseId: string, orderedIds: string[]) {
   if (rows.length !== orderedIds.length || rows.some((row) => !orderedIds.includes(row.id))) {
     return { ok: false as const, error: "Module list mismatch" };
   }
-  await learningDb.transaction(async (tx) => {
-    for (let index = 0; index < orderedIds.length; index += 1) {
-      await tx
-        .update(learningModules)
-        .set({ sortOrder: index + 1, moduleNumber: index + 1, updatedAt: new Date() })
-        .where(and(eq(learningModules.id, orderedIds[index]), eq(learningModules.courseId, courseId)));
-    }
-  });
+  try {
+    await learningDb.transaction(async (tx) => {
+      await writeModuleOrder(tx, courseId, orderedIds);
+    });
+  } catch {
+    return { ok: false as const, error: "Could not save module order." };
+  }
   await writeAudit(actor.id, "module.reorder", "course", courseId, courseId);
-  revalidatePath(studioPath(courseId, "").replace(/\?$/, ""));
   revalidatePath(`/admin/courses/${courseId}`);
+  await revalidateLearnerCourse(courseId);
   return { ok: true as const };
 }
 
@@ -377,6 +416,8 @@ export async function unpublishModule(formData: FormData) {
     .set({ status: "draft", updatedAt: new Date() })
     .where(and(eq(learningModules.id, id), eq(learningModules.courseId, courseId)));
   await writeAudit(actor.id, "module.unpublish", "module", id, courseId);
+  revalidatePath(`/admin/courses/${courseId}`);
+  await revalidateLearnerCourse(courseId);
   redirect(studioPath(courseId, `saved=1&module=${id}&tab=module`));
 }
 
@@ -392,24 +433,23 @@ export async function deleteModule(formData: FormData) {
     .limit(1);
   if (!existing[0] || !sameCourse(existing[0].courseId, courseId)) redirect("/admin?error=denied");
 
-  await learningDb.delete(learningModules).where(and(eq(learningModules.id, id), eq(learningModules.courseId, courseId)));
-
-  const remaining = await learningDb
-    .select({ id: learningModules.id })
-    .from(learningModules)
-    .where(eq(learningModules.courseId, courseId))
-    .orderBy(asc(learningModules.sortOrder), asc(learningModules.moduleNumber));
   await learningDb.transaction(async (tx) => {
-    for (let index = 0; index < remaining.length; index += 1) {
-      await tx
-        .update(learningModules)
-        .set({ sortOrder: index + 1, moduleNumber: index + 1, updatedAt: new Date() })
-        .where(and(eq(learningModules.id, remaining[index].id), eq(learningModules.courseId, courseId)));
-    }
+    await tx.delete(learningModules).where(and(eq(learningModules.id, id), eq(learningModules.courseId, courseId)));
+    const remaining = await tx
+      .select({ id: learningModules.id })
+      .from(learningModules)
+      .where(eq(learningModules.courseId, courseId))
+      .orderBy(asc(learningModules.sortOrder), asc(learningModules.moduleNumber));
+    await writeModuleOrder(
+      tx,
+      courseId,
+      remaining.map((row) => row.id),
+    );
   });
 
   await writeAudit(actor.id, "module.delete", "module", id, courseId);
   revalidatePath(`/admin/courses/${courseId}`);
+  await revalidateLearnerCourse(courseId);
   redirect(studioPath(courseId, "saved=1&tab=module"));
 }
 
@@ -441,12 +481,12 @@ export async function saveQuestion(formData: FormData): Promise<void | StudioSav
     if (clientMode) return { ok: false, error: "Mark the correct choice(s) for this question type." };
     redirect(studioPath(courseId, "error=question"));
   }
-  const module = await learningDb
+  const parentModule = await learningDb
     .select({ courseId: learningModules.courseId })
     .from(learningModules)
     .where(eq(learningModules.id, parsed.data.moduleId))
     .limit(1);
-  if (!module[0] || !sameCourse(module[0].courseId, parsed.data.courseId)) {
+  if (!parentModule[0] || !sameCourse(parentModule[0].courseId, parsed.data.courseId)) {
     if (clientMode) return { ok: false, error: "Module not found for this course." };
     redirect("/admin?error=denied");
   }
@@ -477,37 +517,39 @@ export async function saveQuestion(formData: FormData): Promise<void | StudioSav
       redirect("/admin?error=denied");
     }
   }
+  let savedQuestionId = id;
   try {
-    if (id) {
-      await learningDb
-        .update(learningQuestions)
-        .set({
-          moduleId: parsed.data.moduleId,
-          questionType: parsed.data.questionType,
-          prompt: parsed.data.prompt,
-          explanation: parsed.data.explanation,
-          points: parsed.data.points,
-          difficulty: parsed.data.difficulty,
-          updatedAt: new Date(),
-        })
-        .where(eq(learningQuestions.id, id));
-      await learningDb.delete(learningQuestionOptions).where(eq(learningQuestionOptions.questionId, id));
-      await learningDb.insert(learningQuestionOptions).values(
-        parsed.data.choices.map((choice, index) => ({
-          questionId: id,
-          label: choice.label,
-          isCorrect: choice.correct,
-          sortOrder: index + 1,
-        })),
-      );
-      await writeAudit(actor.id, "question.update", "question", id, parsed.data.courseId);
-    } else {
+    savedQuestionId = await learningDb.transaction(async (tx) => {
+      if (id) {
+        await tx
+          .update(learningQuestions)
+          .set({
+            moduleId: parsed.data.moduleId,
+            questionType: parsed.data.questionType,
+            prompt: parsed.data.prompt,
+            explanation: parsed.data.explanation,
+            points: parsed.data.points,
+            difficulty: parsed.data.difficulty,
+            updatedAt: new Date(),
+          })
+          .where(eq(learningQuestions.id, id));
+        await tx.delete(learningQuestionOptions).where(eq(learningQuestionOptions.questionId, id));
+        await tx.insert(learningQuestionOptions).values(
+          parsed.data.choices.map((choice, index) => ({
+            questionId: id,
+            label: choice.label,
+            isCorrect: choice.correct,
+            sortOrder: index + 1,
+          })),
+        );
+        return id;
+      }
       const key = `q-${Date.now().toString(36)}`;
-      const orderRow = await learningDb
+      const orderRow = await tx
         .select({ value: sql<number>`coalesce(max(${learningQuestions.sortOrder}), 0)` })
         .from(learningQuestions)
         .where(eq(learningQuestions.moduleId, parsed.data.moduleId));
-      const inserted = await learningDb
+      const inserted = await tx
         .insert(learningQuestions)
         .values({
           courseId: parsed.data.courseId,
@@ -522,7 +564,7 @@ export async function saveQuestion(formData: FormData): Promise<void | StudioSav
           sortOrder: Number(orderRow[0]?.value ?? 0) + 1,
         })
         .returning({ id: learningQuestions.id });
-      await learningDb.insert(learningQuestionOptions).values(
+      await tx.insert(learningQuestionOptions).values(
         parsed.data.choices.map((choice, index) => ({
           questionId: inserted[0].id,
           label: choice.label,
@@ -530,13 +572,15 @@ export async function saveQuestion(formData: FormData): Promise<void | StudioSav
           sortOrder: index + 1,
         })),
       );
-      await writeAudit(actor.id, "question.create", "question", inserted[0].id, parsed.data.courseId);
-    }
+      return inserted[0].id;
+    });
+    await writeAudit(actor.id, id ? "question.update" : "question.create", "question", savedQuestionId, parsed.data.courseId);
   } catch {
     if (clientMode) return { ok: false, error: "Could not save the question. Try again." };
     redirect(studioPath(courseId, "error=save"));
   }
   revalidatePath(`/admin/courses/${parsed.data.courseId}`);
+  await revalidateLearnerCourse(parsed.data.courseId);
   if (clientMode) {
     return {
       ok: true,
@@ -561,18 +605,20 @@ export async function deleteQuestion(formData: FormData) {
   if (!existing[0] || !sameCourse(existing[0].courseId, courseId)) redirect("/admin?error=denied");
   await learningDb.delete(learningQuestions).where(eq(learningQuestions.id, id));
   await writeAudit(actor.id, "question.delete", "question", id, courseId);
+  revalidatePath(`/admin/courses/${courseId}`);
+  await revalidateLearnerCourse(courseId);
   redirect(studioPath(courseId, `saved=1&module=${moduleId}&tab=quiz`));
 }
 
 export async function reorderQuestions(courseId: string, moduleId: string, orderedIds: string[]) {
   const actor = await requireSuperAdmin();
   if (!actor) return { ok: false as const, error: "Denied" };
-  const module = await learningDb
+  const moduleRow = await learningDb
     .select({ courseId: learningModules.courseId })
     .from(learningModules)
     .where(eq(learningModules.id, moduleId))
     .limit(1);
-  if (!module[0] || !sameCourse(module[0].courseId, courseId)) return { ok: false as const, error: "Denied" };
+  if (!moduleRow[0] || !sameCourse(moduleRow[0].courseId, courseId)) return { ok: false as const, error: "Denied" };
   const rows = await learningDb
     .select({ id: learningQuestions.id })
     .from(learningQuestions)
@@ -590,6 +636,7 @@ export async function reorderQuestions(courseId: string, moduleId: string, order
   });
   await writeAudit(actor.id, "question.reorder", "module", moduleId, courseId);
   revalidatePath(`/admin/courses/${courseId}`);
+  await revalidateLearnerCourse(courseId);
   return { ok: true as const };
 }
 
