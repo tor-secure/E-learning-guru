@@ -139,7 +139,7 @@ async function Editor({
         </Link>
         <h1 className="mt-3 text-3xl font-extrabold">Course Content Studio</h1>
         <p className="mt-1 text-sm text-[#5c6f80]">
-          Edit course details, modules, headings, quiz questions, reorder with drag-and-drop, or import JSON.
+          Edit course details, the 15 module sections, and the knowledge-check question bank. Drag modules to reorder them.
         </p>
         <p className="mt-1 text-base font-semibold text-[#16324f]">{course.title}</p>
         <div className="mt-8">
